@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Project 5 open-source tools (simulation + host side). Vivado is installed separately.
+# Open-source tools (simulation + host side). Vivado is installed separately.
 set -euo pipefail
 sudo apt install -y iverilog gtkwave python3-numpy python3-matplotlib python3-pytest
 pip install --user pyserial
