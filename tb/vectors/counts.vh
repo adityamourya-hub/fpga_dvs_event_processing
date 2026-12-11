@@ -1,0 +1,3 @@
+`define N_BA_EVENTS 14025
+`define N_TOP_BYTES 2000
+`define N_TOP_EXPECTED 266
