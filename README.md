@@ -4,7 +4,31 @@ A hardware project that puts an event camera's data through real digital logic: 
 
 **Stack:** Verilog · Xilinx/AMD Vivado · Artix-7 XC7A35T (Basys 3, 100 MHz) · DVS128-class event camera · Icarus Verilog + GTKWave · Python host tools.
 
-![Workstation](docs/screen_layout.png)
+## Demo: a fresh run, start to finish
+
+Captured by cloning this repo onto a clean Ubuntu 24.04 machine (Icarus Verilog 12.0,
+Python 3.12) on 2026-12-12 and running `make sim`, `make test` and `make wave`.
+These are **simulation results**; no Basys 3 board or DVS camera was connected.
+
+**All four testbenches pass, bit-exact against the Python golden model; 8/8 host tests pass**
+
+![Simulation run](docs/demo/sim_run.png)
+
+**Top-level waveform (`tb_top.vcd`).** Events arrive as UART bytes on `RsRx`; each one is
+handed to the background-activity filter (`decision` pulses). When `decision_pass` is high
+the event survives, `fo_valid` fires with its pixel coordinates, and the event is
+re-serialised on `RsTx`. Events without a recent neighbour are dropped and produce no TX traffic.
+
+![Top-level waveform](docs/demo/top_waveform.png)
+
+Reproduce both images with `bash scripts/demo/make_demo.sh`.
+
+<!-- Hardware slot: add a photo of the Basys 3 with the 7-segment rate display running,
+     and a capture from scripts/serial_monitor.sh (e.g. docs/demo/basys3_bench.jpg) here. -->
+
+The picture below is a drawn **illustration** of the intended workstation layout, not a screenshot:
+
+![Workstation (illustration)](docs/screen_layout.png)
 
 ## What it does
 
