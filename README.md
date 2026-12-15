@@ -1,5 +1,10 @@
 # FPGA / DVS Event-Processing Workstation
 
+<!-- portfolio-context -->
+**Research track — Perception.** Asynchronous sensor preprocessing using digital logic and bit-exact reference models. [Research index](https://github.com/adityamourya-hub).
+<!-- /portfolio-context -->
+
+
 A hardware project that puts an event camera's data through real digital logic: an **Artix-7 FPGA (Basys 3)** receives asynchronous events from a DVS sensor over the AER bus, filters out background-activity noise in hardware, and streams the survivors back to a PC — verified bit-exactly against a Python golden model.
 
 **Stack:** Verilog · Xilinx/AMD Vivado · Artix-7 XC7A35T (Basys 3, 100 MHz) · DVS128-class event camera · Icarus Verilog + GTKWave · Python host tools.
