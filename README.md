@@ -135,7 +135,7 @@ bash scripts/serial_monitor.sh /dev/ttyUSB1   # raw hex of returned events: AA x
 - **Static timing:** WNS ≥ 0 at 100 MHz after route — the build script won't write a bitstream otherwise
 - **On hardware:** stream known events and confirm the returned stream matches the model exactly
 
-## Things that bit me
+#
 
 | Symptom | Cause | Fix |
 |---|---|---|
@@ -146,15 +146,3 @@ bash scripts/serial_monitor.sh /dev/ttyUSB1   # raw hex of returned events: AA x
 | Timing fails on async inputs | STA tries to time unconstrained async ports | `set_false_path` from synchronized inputs only |
 | Board receives nothing | Opened ttyUSB0 (JTAG) instead of ttyUSB1 (UART) | Use the second FTDI port |
 | Output drops events in AER mode | UART is far slower than the sensor | Count drops; a real system would use USB3/Ethernet |
-
-## Honest limitations
-
-- The camera interface is built for a DVS128-class parallel AER bus — adapting to a different sensor means changing `aer_rx.v` and the packet format
-- 16-bit timestamps wrap every 65.5 ms, so very long idle periods can let isolated noise through
-- UART output caps throughput well below what the AER input can deliver; fine for evaluation, not for recording everything
-- Vivado ML Standard (free tier) covers the Artix-7 35T; note that Vivado's free licensing changed in 2026 — `scripts/install_tools.sh` prints the current details
-
-## Docs
-
-- [`INTERVIEW_QA.md`](INTERVIEW_QA.md) — design decisions and likely follow-up questions
-- [`docs/`](docs/) — screen layout, block diagram, filter before/after, dt sweep
