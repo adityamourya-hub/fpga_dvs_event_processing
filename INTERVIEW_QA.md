@@ -1,13 +1,14 @@
-# Project 5: Deeper Interview Q&A (FPGA / DVS event processing)
+# Design questions about the Basys 3 DVS filter
 
-> The workstation walkthrough is in [README.md](README.md). Adapt every answer to the design you actually built.
+[Simulation results](README.md#simulation-captures) · [Neighbour example](README.md#why-write-to-the-neighbours) · [Filter RTL](rtl/ba_filter.v)
 
-## 30-second pitch
+## What did you build and verify?
 
-> "An event camera sends one event per pixel brightness change instead of frames. On an Artix-7 I built the sensor
-> interface (an AER handshake receiver) and a background-activity noise filter that keeps an event only if a
-> neighbouring pixel fired within a few milliseconds. I verified it bit-exact against a Python golden model, closed timing
-> at 100 MHz in Vivado, and streamed recorded events through the board to check the hardware matched the model."
+I wrote a Verilog filter that rejects isolated changes in pixel brightness.
+It reads a timestamp at the event's address and updates the eight adjacent
+cells. I checked the decisions in simulation against a Python model.
+The design targets 100 MHz on a Basys 3. The repository contains no routed
+timing report, live camera capture or serial replay from a physical board.
 
 ## Design decisions
 
@@ -53,7 +54,7 @@ so the hardware result is independent of UART speed and can be compared bit-exac
 
 **8. Why drop at the output FIFO instead of stalling?**
 In AER mode the sensor can produce millions of events/s, but UART carries about 18 k events/s. Stalling the filter would
-back up into the sensor and distort timing, so the design drops at the slow output and *counts* the drops (sticky LED).
+back up into the sensor and distort timing, so the design drops at the slow output and latches a sticky overflow flag on LED 6.
 A real system would use USB 3, Ethernet or a soft-core DMA.
 
 **9. How did you verify it?**
@@ -61,7 +62,7 @@ A real system would use USB 3, Ethernet or a soft-core DMA.
 - Self-checking testbenches that print PASS/FAIL, not "look at the waveform"
 - A protocol checker in the AER testbench (no ACK without REQ), with random async timing and random backpressure
 - An end-to-end test through the real top level, including the UART
-- On hardware: the same comparison over the serial port (`match: EXACT`)
+- A separate hardware check is still pending. Replay the same input over UART and compare the returned events, checking the overflow flags first.
 
 **10. What do the timing reports tell you?**
 WNS (worst negative slack) and TNS for setup, and WHS for hold. Any negative value means some path may fail at 100 MHz.
@@ -79,11 +80,9 @@ they are synchronized first. Putting a false path on an unsynchronized input hid
 - *How does this relate to robotics?* Event cameras have microsecond latency and high dynamic range: good for fast
   drones and for high-speed obstacle detection. Noise filtering is the first stage of any such pipeline.
 
-## Your results (fill in from your build and board)
+## What would establish a successful board run?
 
-| Item | Value |
-|---|---|
-| WNS / TNS / WHS after route | ___ / ___ / ___ ns |
-| LUT / FF / BRAM utilization | ___ / ___ / ___ |
-| Hardware vs golden model (`stream_to_fpga.py`) | match: ___ |
-| Live sensor: input vs passed event rate (filter on) | ___ / ___ ev/s |
+Record the board revision and source commit alongside the post-route timing
+and utilization reports. Save the input file, filter window, UART transcript
+and overflow flags. A physical AER source also needs its own handshake
+capture and input/output event counts.

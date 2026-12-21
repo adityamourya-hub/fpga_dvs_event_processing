@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 515" width="1120" height="515" role="img" aria-labelledby="title desc">
+  <title id="title">A rejected event can still help its neighbours</title>
+  <desc id="desc">An event at pixel (50,50) writes 1000 microseconds to its eight neighbours. Three independent follow-ups show the strict five millisecond boundary and exclusion of self.</desc>
+  <rect x="0" y="0" width="1120" height="515" rx="12" fill="#f6f8fc" stroke="none" stroke-width="1.5"/>
+  <rect x="0" y="0" width="1120" height="7" rx="0" fill="#00695e" stroke="none" stroke-width="1.5"/>
+  <text x="35" y="43" font-family="Consolas, Liberation Mono, monospace" font-size="18" font-weight="700" fill="#00695e" text-anchor="start">DVS  /  BACKGROUND ACTIVITY FILTER</text>
+  <text x="1085" y="43" font-family="Consolas, Liberation Mono, monospace" font-size="18" font-weight="700" fill="#4b627e" text-anchor="end">dt = 5000 µs</text>
+  <text x="34" y="88" font-family="Arial, Helvetica, sans-serif" font-size="35" font-weight="700" fill="#112540" text-anchor="start">A rejected event can still help its neighbours</text>
+  <rect x="34" y="122" width="370" height="358" rx="10" fill="#fff" stroke="#cbd7e5" stroke-width="1.5"/>
+  <text x="219" y="160" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#112540" text-anchor="middle">First event at 1000 µs</text>
+  <text x="143" y="198" font-family="Consolas, Liberation Mono, monospace" font-size="16" font-weight="700" fill="#4b627e" text-anchor="middle">x49</text>
+  <text x="74" y="246" font-family="Consolas, Liberation Mono, monospace" font-size="16" font-weight="700" fill="#4b627e" text-anchor="middle">y49</text>
+  <rect x="107" y="210" width="72" height="59" rx="6" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="143" y="246" font-family="Consolas, Liberation Mono, monospace" font-size="19" font-weight="700" fill="#00695e" text-anchor="middle">1000</text>
+  <text x="74" y="312" font-family="Consolas, Liberation Mono, monospace" font-size="16" font-weight="700" fill="#4b627e" text-anchor="middle">y50</text>
+  <rect x="107" y="276" width="72" height="59" rx="6" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="143" y="312" font-family="Consolas, Liberation Mono, monospace" font-size="19" font-weight="700" fill="#00695e" text-anchor="middle">1000</text>
+  <text x="74" y="378" font-family="Consolas, Liberation Mono, monospace" font-size="16" font-weight="700" fill="#4b627e" text-anchor="middle">y51</text>
+  <rect x="107" y="342" width="72" height="59" rx="6" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="143" y="378" font-family="Consolas, Liberation Mono, monospace" font-size="19" font-weight="700" fill="#00695e" text-anchor="middle">1000</text>
+  <text x="222" y="198" font-family="Consolas, Liberation Mono, monospace" font-size="16" font-weight="700" fill="#4b627e" text-anchor="middle">x50</text>
+  <rect x="186" y="210" width="72" height="59" rx="6" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="222" y="246" font-family="Consolas, Liberation Mono, monospace" font-size="19" font-weight="700" fill="#00695e" text-anchor="middle">1000</text>
+  <rect x="186" y="276" width="72" height="59" rx="6" fill="#112540" stroke="none" stroke-width="1.5"/>
+  <text x="222" y="312" font-family="Consolas, Liberation Mono, monospace" font-size="19" font-weight="700" fill="#fff" text-anchor="middle">—</text>
+  <rect x="186" y="342" width="72" height="59" rx="6" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="222" y="378" font-family="Consolas, Liberation Mono, monospace" font-size="19" font-weight="700" fill="#00695e" text-anchor="middle">1000</text>
+  <text x="301" y="198" font-family="Consolas, Liberation Mono, monospace" font-size="16" font-weight="700" fill="#4b627e" text-anchor="middle">x51</text>
+  <rect x="265" y="210" width="72" height="59" rx="6" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="301" y="246" font-family="Consolas, Liberation Mono, monospace" font-size="19" font-weight="700" fill="#00695e" text-anchor="middle">1000</text>
+  <rect x="265" y="276" width="72" height="59" rx="6" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="301" y="312" font-family="Consolas, Liberation Mono, monospace" font-size="19" font-weight="700" fill="#00695e" text-anchor="middle">1000</text>
+  <rect x="265" y="342" width="72" height="59" rx="6" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="301" y="378" font-family="Consolas, Liberation Mono, monospace" font-size="19" font-weight="700" fill="#00695e" text-anchor="middle">1000</text>
+  <text x="219" y="445" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#4b627e" text-anchor="middle">Own cell stays empty</text>
+  <text x="442" y="152" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#112540" text-anchor="start">Three independent follow-up events</text>
+  <rect x="440" y="174" width="646" height="95" rx="8" fill="#fff" stroke="#cbd7e5" stroke-width="1.5"/>
+  <text x="462" y="209" font-family="Consolas, Liberation Mono, monospace" font-size="21" font-weight="700" fill="#112540" text-anchor="start">(51,50) at 3000 µs</text>
+  <text x="462" y="244" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#4b627e" text-anchor="start">Age 2000 µs &lt; 5000 µs</text>
+  <rect x="956" y="196" width="106" height="52" rx="6" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="1009" y="229" font-family="Consolas, Liberation Mono, monospace" font-size="22" font-weight="700" fill="#00695e" text-anchor="middle">PASS</text>
+  <rect x="440" y="279" width="646" height="95" rx="8" fill="#fff" stroke="#cbd7e5" stroke-width="1.5"/>
+  <text x="462" y="314" font-family="Consolas, Liberation Mono, monospace" font-size="21" font-weight="700" fill="#112540" text-anchor="start">(51,50) at 6000 µs</text>
+  <text x="462" y="349" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#4b627e" text-anchor="start">Age equals the limit</text>
+  <rect x="956" y="301" width="106" height="52" rx="6" fill="#ffeadc" stroke="none" stroke-width="1.5"/>
+  <text x="1009" y="334" font-family="Consolas, Liberation Mono, monospace" font-size="22" font-weight="700" fill="#b73a17" text-anchor="middle">DROP</text>
+  <rect x="440" y="384" width="646" height="95" rx="8" fill="#fff" stroke="#cbd7e5" stroke-width="1.5"/>
+  <text x="462" y="419" font-family="Consolas, Liberation Mono, monospace" font-size="21" font-weight="700" fill="#112540" text-anchor="start">(50,50) at 1100 µs</text>
+  <text x="462" y="454" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#4b627e" text-anchor="start">No neighbour wrote here</text>
+  <rect x="956" y="406" width="106" height="52" rx="6" fill="#ffeadc" stroke="none" stroke-width="1.5"/>
+  <text x="1009" y="439" font-family="Consolas, Liberation Mono, monospace" font-size="22" font-weight="700" fill="#b73a17" text-anchor="middle">DROP</text>
+</svg>
