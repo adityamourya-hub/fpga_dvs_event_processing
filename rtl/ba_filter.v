@@ -26,7 +26,8 @@ module ba_filter #(
     parameter integer YW = 7,
     parameter integer TW = 16,
     parameter integer W  = 128,
-    parameter integer H  = 128
+    parameter integer H  = 128,
+    parameter MAP_IMPL   = "BRAM"      // "BRAM" (Artix-7) or "SPRAM" (iCE40 UltraPlus, needs AW=14, TW=16)
 ) (
     input  wire          clk,
     input  wire          rst,
@@ -54,18 +55,26 @@ module ba_filter #(
     localparam integer AW = XW + YW;
     localparam integer N  = W * H;
 
-    // ---------------- timestamp map (block RAM, simple dual port) ----------------
-    reg [TW:0]   map [0:N-1];          // {valid, timestamp}
-    reg [AW-1:0] raddr = {AW{1'b0}};
-    reg [TW:0]   rdata = {(TW+1){1'b0}};
-    reg          we    = 1'b0;
-    reg [AW-1:0] waddr = {AW{1'b0}};
-    reg [TW:0]   wdata = {(TW+1){1'b0}};
+    // ---------------- timestamp map: {valid, timestamp} per pixel, 1-cycle read ----------------
+    reg  [AW-1:0] raddr = {AW{1'b0}};
+    wire [TW:0]   rdata;
+    reg           we    = 1'b0;
+    reg  [AW-1:0] waddr = {AW{1'b0}};
+    reg  [TW:0]   wdata = {(TW+1){1'b0}};
 
-    always @(posedge clk) begin
-        if (we) map[waddr] <= wdata;
-        rdata <= map[raddr];
-    end
+    generate if (MAP_IMPL == "SPRAM") begin : g_spram
+        // Single-port memory is enough: the last neighbour write lands in the S_IDLE cycle and
+        // the lookup happens in S_READ, so a read that matters never meets a write.
+        ts_map_spram u_map (.clk(clk), .we(we), .addr(we ? waddr : raddr), .wdata(wdata), .rdata(rdata));
+    end else begin : g_bram
+        reg [TW:0] map [0:N-1];        // block RAM, simple dual port
+        reg [TW:0] rd = {(TW+1){1'b0}};
+        always @(posedge clk) begin
+            if (we) map[waddr] <= wdata;
+            rd <= map[raddr];
+        end
+        assign rdata = rd;
+    end endgenerate
 
     // ---------------- control ----------------
     localparam [2:0] S_INIT = 3'd0, S_IDLE = 3'd1, S_READ = 3'd2, S_CHECK = 3'd3, S_WRITE = 3'd4;
