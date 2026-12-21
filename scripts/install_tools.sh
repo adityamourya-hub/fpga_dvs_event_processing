@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Open-source tools (simulation + host side). Vivado is installed separately.
 set -euo pipefail
-sudo apt install -y iverilog gtkwave python3-numpy python3-matplotlib python3-pytest
-pip install --user pyserial
+sudo apt install -y iverilog gtkwave gcc gcc-riscv64-unknown-elf python3-numpy python3-matplotlib python3-pytest
+pip install --user --break-system-packages pyserial yowasp-yosys yowasp-nextpnr-ice40   # last two: iCE40 flow
 sudo usermod -aG dialout "$USER"     # USB-UART access (log out/in once)
 cat << 'MSG'
 

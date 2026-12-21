@@ -9,3 +9,5 @@ log/
 # recorded bags and saved maps
 *_runs/
 maps/
+sim_out/
+work/
