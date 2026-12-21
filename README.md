@@ -22,6 +22,8 @@ The structure (application folders, RISC-V controller, open iCE40 flow, referenc
 comparison) is modelled on [SYNtzulu](https://github.com/gianlucaleone/SYNtzulu), an SNN processor for biosignals.
 The RTL, firmware and training code here were written for this project; no SYNtzulu code is included.
 
+[SNN design figures](docs/snn/README.md) cover feedforward and recurrent networks, spiking UniFormer, training curves and an MNIST quantization example.
+
 ## Status
 
 | | |
