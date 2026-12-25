@@ -1,213 +1,79 @@
-# FPGA motion classification from DVS events
+# fpga_dvs_event_processing
 
-A RISC-V core and a spiking neural network classify six motion patterns from a 128 × 128 dynamic vision sensor (DVS) event stream. The FPGA filters isolated events, groups the rest by position and polarity, and sends six scores to [SERV](https://github.com/olofk/serv) for the final decision.
+Motion classification on a dynamic vision sensor event stream, in Verilog. Hardware filters background activity, bins events into fixed time steps and runs a two-layer spiking network. A SERV RV32I core with C firmware configures the datapath, selects the class and reports results over UART. Targets are the iCEBreaker (iCE40UP5K) and the Basys 3.
 
-**97.6% timestep accuracy** on synthetic test streams after excluding the first 200 ms of each motion. The design uses **39% of iCE40UP5K logic cells** after place and route. Physical board and live camera tests are pending.
+The repository also contains the noise filter as a separate Basys 3 design. See [FILTER.md](FILTER.md).
 
-[Quick start](#quick-start) · [Results](#results) · [Training](#train-your-own) · [Standalone filter](FILTER.md) · [SNN figures](#snn-design-figures)
+Status: the integer model, RTL and SoC agree bit for bit in simulation, and the iCE40 design places and routes. No version has run on a physical board, no live camera has been connected and no power has been measured. Training and test data are synthetic.
 
-## Architecture
+## Datapath
 
-```
-UART events ─► parser ─┐                                              ┌─► scores ─► SERV RV32I ─► UART results
-                       ├─► FIFO ─► noise filter ─► 8×8×2 binning ─► SNN (128-32-6)      │
-AER camera ──► aer_rx ─┘                                              ◄── configuration ┴─► LEDs
-```
+    UART events --> parser --+
+                             +--> FIFO --> ba_filter --> event_binner --> snn_core --> scores
+    AER camera ---> aer_rx --+                                                           |
+                                     configuration <-- SERV + firmware <--- Wishbone ----+
+                                                             |
+                                                       UART, LEDs
 
-- **Noise filter:** one lookup and up to eight writes per event, 11 clocks, [RTL](rtl/ba_filter.v).
-- **SNN core:** two dense layers of current-based leaky integrate-and-fire neurons, int8 weights, 16-bit
-  state, shift-only leaks and no multipliers. A silent input costs 2 clocks and touches no synapse, [RTL](rtl/snn/snn_core.v).
-- **RISC-V firmware:** configures the hardware, then does argmax, debouncing and result packets. 604 bytes, [C](firmware/main.c).
-- **Six classes:** right, left, down, up, clockwise, counter-clockwise. Bar contrast is random, so polarity alone does not give the answer away.
+- `ba_filter` keeps one timestamp per pixel, written by that pixel's eight neighbours. An event passes if a neighbour fired within the correlation window. Each event takes 11 clocks: one read and up to eight writes.
+- `event_binner` counts events in 8 x 8 cells by 2 polarities, 128 inputs, over steps of 8.192 ms. Two count memories alternate, so counting continues while the network scans the previous step. Step boundaries come from event timestamps, so results do not depend on replay speed.
+- `snn_core` evaluates 128 inputs, 32 hidden and 6 output neurons, one synapse per clock. Weights are signed 8-bit, state is 16-bit saturating, and leaks are shifts. It uses no multipliers. An input that did not spike costs two clocks.
+- Firmware performs argmax, debounces the decision and sends one packet per step. The next step does not start until firmware has acknowledged the previous result. If this backs up into the FIFO, the overflow flag latches.
 
-The structure (application folders, RISC-V controller, open iCE40 flow, reference/simulation/hardware
-comparison) is modelled on [SYNtzulu](https://github.com/gianlucaleone/SYNtzulu), an SNN processor for biosignals.
-The RTL, firmware and training code here were written for this project; no SYNtzulu code is included.
+Per step, for each neuron:
 
-## Status
+    U += sum(w)                     for inputs that spiked
+    V  = V - (V >> 3) + U           hidden: V >= 64 emits a spike and clears V; output: V is the score
+    U  = U - (U >> 2)
 
-| Verification | Evidence |
+The register map is in the header of [`rtl/soc/dvs_soc.v`](rtl/soc/dvs_soc.v) and the result packet in [`firmware/main.c`](firmware/main.c).
+
+## Build and test
+
+`scripts/install_tools.sh` installs the toolchain on Debian or Ubuntu. It uses sudo and adds the user to the dialout group, so review it first.
+
+    make create_application app=motion   # select weights, build firmware (riscv64-unknown-elf-gcc)
+    make sim_snn                         # network RTL against the integer model
+    make simulate STEPS=30               # SoC through UART and firmware
+    make sim test                        # filter test benches, Python unit tests
+    make build_ice40                     # Yosys, nextpnr, icepack
+
+`make simulate` without STEPS runs all 366 steps and is much slower. `make psimulate STEPS=3` simulates the synthesized iCE40 netlist.
+
+Board targets, not yet exercised: `make prog_ice40` and `make listen PORT=...` for the iCEBreaker, and `make build_soc` with Vivado for the Basys 3.
+
+| Check | Result |
 |---|---|
-| Integer model, SNN RTL and full SoC agree bit for bit | ✅ 366 steps × 6 scores, RTL simulation |
-| Synthesised iCE40 netlist agrees too | ✅ first 3 steps, post-synthesis simulation |
-| iCE40UP5K place and route | ✅ 28.4 MHz achieved, 24 MHz needed |
-| Basys 3 SoC (Vivado timing, bitstream) | ⏳ script provided, not run |
-| Any run on a physical board, live camera, measured power | ⏳ not done |
-| Real camera recordings | ⏳ not done: training and test data are **synthetic** |
+| `make sim_snn` | 366 steps x 6 scores bit-exact. 658 clocks per step on average, 935 at most |
+| `make sim` | Filter matches its Python model on 14,025 events. UART, AER and top-level benches pass |
+| `make simulate` | 366 steps bit-exact through UART and firmware, no FIFO overflow |
+| `make psimulate STEPS=3` | 3 steps bit-exact on the synthesized netlist |
+| `make build_ice40` | 2,085 of 5,280 logic cells, 20 of 30 block RAMs, 2 of 4 SPRAMs, 28.4 MHz estimated against a 24 MHz requirement |
 
-## Results
+## Accuracy
 
-![Six output membrane traces: the RTL simulation lies exactly on the reference, and the class on screen has the highest score](docs/results/ref-vs-sim-vs-hw.png)
+Classes are translation in four directions and rotation in two. The integer model classifies 97.6% of time steps correctly on 300 held-out synthetic streams, excluding the first 200 ms after each change of motion. After a change, the debounced output took 140 to 310 ms to settle in the example stream.
 
-One 3 s stream with six motions. The network needs time to change its mind: after a switch the debounced
-decision was right after 140 to 310 ms. `make listen` adds a hardware trace to this figure.
+![Accuracy against background noise](docs/results/noise_sweep.png)
 
-**97.6% of time steps correct** with the bit-exact integer model on 300 held-out synthetic streams, not
-counting the first 0.2 s after each change of motion. Most remaining errors swap the two rotations.
+Two networks were trained, one on filtered and one on unfiltered events. At 1 noise event per second per pixel they reach 97.9% and 52.4%. At 5 events the filtered network falls to 24.5%. The data are in [noise_sweep.csv](docs/results/noise_sweep.csv).
 
-<img src="docs/results/confusion.png" width="420" alt="Confusion matrix">
+These figures come from the generator in `python/scenes.py`. They do not predict accuracy on camera recordings.
 
-**The noise filter earns its place.** Two networks, trained the same way, one on filtered and one on raw events.
-At 1 event/s per pixel, twice the highest noise seen in training, accuracy is 97.9% with the filter and 52.4% without.
-Beyond 2 events/s per pixel the filter is overwhelmed as well.
+    make train                       # NumPy only, rewrites apps/motion
+    python3 python/noise_sweep.py
 
-<img src="docs/results/noise_sweep.png" width="620" alt="Accuracy against noise with filter on and off">
+An application is a directory under `apps/` with trained weights, generated configuration and a reference stream. The hidden size must be a power of two and the class count between 2 and 8. Only 32 hidden neurons have been placed and routed.
 
-### Device utilisation (iCE40UP5K, Yosys 0.72 + nextpnr)
+## Limitations
 
-| Resource | Used | Total | % |
-|---|---|---|---|
-| ICESTORM_LC | 2085 | 5280 | 39 |
-| ICESTORM_RAM | 20 | 30 | 66 |
-| ICESTORM_SPRAM | 2 | 4 | 50 |
-| ICESTORM_DSP | 0 | 8 | 0 |
-| ICESTORM_PLL | 1 | 1 | 100 |
+- Timestamps are 16-bit microseconds. A silent gap longer than 65.5 ms is not visible to the binner, and an old map entry can alias as recent in the filter.
+- Time advances only when events arrive.
+- Neuron state persists until reset. Reset before comparing a run with the reference.
+- The clock is not gated between steps. The network is active for 0.34% of the time at sensor speed, but this does not translate into a power figure.
 
-### Activity instead of power
+## Attribution
 
-![SNN activity](docs/results/activity_profile_24MHz.png)
+`third_party/serv/` is an unmodified copy of [SERV](https://github.com/olofk/serv) by Olof Kindgren, under ISC and Apache-2.0. See [THIRD_PARTY.md](THIRD_PARTY.md). The project structure follows [SYNtzulu](https://github.com/gianlucaleone/SYNtzulu) (Leone et al., IEEE TCAS-I 2024, [doi:10.1109/TCSI.2024.3450966](https://doi.org/10.1109/TCSI.2024.3450966)). None of its code is included. `docs/snn/` contains reference figures about other networks. They do not describe this design.
 
-The SNN is busy for 27 µs of every 8192 µs step on average (39 µs at most), a 0.34% duty cycle at sensor speed.
-This is cycle-accurate simulation, **not a power figure**. The clock is not gated yet, so SERV and the clock tree keep
-running between steps; gating them is the obvious next step. To measure power on an iCEBreaker, put a small shunt resistor in
-the core supply and read the voltage across it with an oscilloscope.
-
-## Quick start
-
-Run these commands from the repository root on a Debian or Ubuntu system with Git, Make and pip. Review [the installer](scripts/install_tools.sh) first. It uses sudo, installs Python packages and adds your user to the dialout group.
-
-```bash
-bash scripts/install_tools.sh
-make create_application app=motion
-make sim_snn                # Compare all 366 steps with the integer model
-make simulate STEPS=30      # Short UART and firmware check
-```
-
-### Full verification
-
-Run the full SoC simulation before plotting. The final command checks three steps on the synthesized netlist and requires the iCE40 simulation cells.
-
-```bash
-make simulate
-make plot
-make psimulate STEPS=3
-```
-
-Expected output from `make sim_snn` and the full `make simulate` run
-
-```text
-PASS tb_snn_core: 366 steps x 6 scores bit-exact, 658 cycles/step mean, 935 max
-PASS tb_soc: 366 steps bit-exact through UART + RISC-V, no FIFO overflow, SNN busy 241344 of 17706515 cycles
-```
-
-### Board builds
-
-**On an iCEBreaker** (untested so far; needs `iceprog`):
-
-```bash
-make build_ice40 && make prog_ice40
-# press the user button to reset, then:
-make listen PORT=/dev/ttyUSB1             # streams the demo at 2 Mbaud; expect "match: EXACT"
-```
-
-**On a Basys 3** (untested so far; needs Vivado): `make build_soc` writes `build/soc/dvs_snn_soc.bit`.
-For a live camera set `APP_SRC_AER` to 1 in `work/app/app.h`, re-run `make -C firmware`, and rebuild.
-
-## Train your own
-
-```bash
-make train                                # about a minute: 9000 streams, BPTT in plain numpy
-make create_application app=motion && make sim_snn
-python3 python/noise_sweep.py             # the filter on/off comparison
-```
-
-An application is a folder in `apps/`: `model.npz` + `model.json` (trained network), and generated from them
-`weights.hex`, `config.vh` (hardware size), `app.h` (firmware configuration), the demo stream and its expected results.
-`python/export_app.py` writes them. The hidden layer must be a power of two, with 2 to 8 classes. 32 and 64 hidden neurons are
-tested in simulation; only 32 has been placed and routed on the iCE40.
-
-**Neuron update, once per 8.192 ms step** ([model](python/snn_model.py)):
-
-```
-U += Σ w           for inputs that spiked
-V  = V − (V >> 3) + U      hidden: if V ≥ 64 → spike, V = 0      output: V is the class score
-U  = U − (U >> 2)
-```
-
-An input spikes when its 16 × 16-pixel cell collected at least 2 events of one polarity in the step. Steps are cut by
-the event timestamps, so replay speed never changes the result.
-
-**Known limits.** Time only advances when events arrive, and quiet gaps longer than 65.5 ms are not visible in the
-16-bit timestamps. Neuron state survives until reset, so reset the board before comparing against the reference.
-
-## Standalone noise filter
-
-The [filter guide](FILTER.md) covers the neighbour timestamp map, UART and AER inputs, waveforms and Basys 3 switch settings. Run `make sim` and `make test` to check the filter separately from the classifier.
-
-## Repository map
-
-```
-rtl/snn/            event_binner.v, snn_core.v
-rtl/soc/            dvs_soc.v (registers, SERV, FIFO), iCEBreaker and Basys 3 tops
-rtl/                noise filter, AER, UART and the original filter-only Basys 3 top
-firmware/           C firmware, linker script
-python/             scenes, integer model, training, export, plots, tests
-apps/motion/        trained application
-sim/                SNN and SoC testbenches
-tb/                 filter-only testbenches
-host/               golden filter model, board streaming tools
-third_party/serv/   SERV RISC-V core, see THIRD_PARTY.md
-```
-
-## SNN design figures
-
-The feedforward example below is closest to the implemented 128 → 32 → 6 network. The remaining slides show related designs and experiments. The MNIST scores and training curves describe separate experiments. [Open the annotated figures](docs/snn/README.md).
-
-### Feedforward network
-
-![Flattened spikes pass through dense hidden and output layers with second-order LIF neurons](docs/snn/feedforward.jpg)
-
-<details>
-<summary>From video to events</summary>
-
-![Four stages from video conversion and dataset validation to SNN training, FPGA implementation and evaluation](docs/snn/workflow.jpg)
-
-Converting video into events provides a way to test models before connecting a camera. The workflow separates conversion quality from classifier accuracy and hardware power consumption.
-
-</details>
-
-<details>
-<summary>Spiking UniFormer</summary>
-
-![Patch and position embeddings followed by local convolution and global spiking self-attention](docs/snn/uniformer.jpg)
-
-UniFormer retains spatial structure by grouping inputs into patches. Local blocks combine nearby features, while global attention relates distant patches using binary query, key and value vectors.
-
-</details>
-
-<details>
-<summary>Training curves</summary>
-
-![ClearML development and training curves for accuracy, F1, loss, precision and recall](docs/snn/training.jpg)
-
-The slide describes supervised training with backpropagation through time and Adam. Training metrics level off while development metrics fluctuate, which makes development F1 useful for comparing checkpoints.
-
-</details>
-
-<details>
-<summary>Recurrent hardware</summary>
-
-![UART spike reader, control unit, weight ROMs, state RAMs, LIF neurons and output decoder](docs/snn/recurrent.jpg)
-
-The recurrent design stores weights in 4-bit ROM and membrane voltages in 8-bit RAM. The motion classifier uses 8-bit weights and 16-bit state.
-
-</details>
-
-<details>
-<summary>MNIST quantization and control</summary>
-
-![MNIST model size and accuracy by bit width alongside the controller states from idle through prediction](docs/snn/mnist.jpg)
-
-In this MNIST example, moving from 32 to 4 bits cuts weight storage from 357,600 to 44,700 bytes. Accuracy falls by 0.34 percentage points, from 96.69% to 96.35%. At 2 bits it drops to 30.84%.
-
-</details>
+No license file is included for the project's own code.
